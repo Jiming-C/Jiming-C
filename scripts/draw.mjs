@@ -3,7 +3,7 @@
 // No dependencies: Node 20+, a token in GITHUB_TOKEN (or GH_TOKEN).
 //   node scripts/draw.mjs [login] [outDir]
 import { mkdirSync, writeFileSync } from "node:fs";
-import { build, mergedInto } from "./dash.mjs";
+import { build, mergedInto, AWARDS } from "./dash.mjs";
 
 const LOGIN = process.argv[2] || "Jiming-C";
 const OUT = process.argv[3] || "dist";
@@ -36,18 +36,19 @@ for (let after = null, more = true; more; ) {
   ({ hasNextPage: more, endCursor: after } = search.pageInfo);
 }
 const merged = mergedInto(prs);
+const awards = AWARDS.map((a) => ({ ...a }));
 // each company's avatar, inlined; a card whose avatar fails to load is drawn without one
-await Promise.all(merged.map(async (r) => {
+await Promise.all([...merged, ...awards].map(async (r) => {
   try {
     const res = await fetch(r.avatar);
     const type = res.headers.get("content-type") ?? "";
     if (res.ok && type.startsWith("image/")) r.logo = `data:${type.split(";")[0]};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
-    else console.warn(`no logo for ${r.repo}: ${res.status} ${type}`);
-  } catch (e) { console.warn(`no logo for ${r.repo}: ${e.message}`); }
+    else console.warn(`no logo for ${r.repo ?? r.by}: ${res.status} ${type}`);
+  } catch (e) { console.warn(`no logo for ${r.repo ?? r.by}: ${e.message}`); }
 }));
 // NOW on the work timeline is the calendar's last day
 const [y, m] = calendar.weeks.at(-1).contributionDays.at(-1).date.split("-").map(Number);
 
 mkdirSync(OUT, { recursive: true });
-for (const theme of ["dark", "light"]) writeFileSync(`${OUT}/dash-${theme}.svg`, build(calendar, theme, [y, m], merged));
+for (const theme of ["dark", "light"]) writeFileSync(`${OUT}/dash-${theme}.svg`, build(calendar, theme, [y, m], merged, awards));
 console.log(`dash: ${calendar.totalContributions} contributions, merged into ${merged.map((r) => `${r.repo} x${r.count}`).join(", ") || "nothing yet"} -> ${OUT}/dash-{dark,light}.svg`);
