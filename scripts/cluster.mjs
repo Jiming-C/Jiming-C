@@ -175,7 +175,9 @@ export function build(input, theme = "dark", extra = {}) {
   let lastM = -1;
   weeks.forEach((w, wi) => {
     const m = parseD(w.contributionDays[0].date).m;
-    if (m !== lastM && wi < weeks.length - 2) { out.push(`<text x="${r2(hx + wi * P)}" y="${hy - 8}" font-family="${SANS}" font-size="9.5" fill="${T.label}">${Mon[m]}</text>`); lastM = m; }
+    // a first month with a single column left would print under the next month's name
+    const sliver = wi === 0 && weeks[1] && parseD(weeks[1].contributionDays[0].date).m !== m;
+    if (m !== lastM && !sliver && wi < weeks.length - 2) { out.push(`<text x="${r2(hx + wi * P)}" y="${hy - 8}" font-family="${SANS}" font-size="9.5" fill="${T.label}">${Mon[m]}</text>`); lastM = m; }
   });
   for (const [r, s2] of [[1, "Mon"], [3, "Wed"], [5, "Fri"]]) out.push(`<text x="${r2(hx - 8)}" y="${r2(hy + r * P + C - 1.5)}" text-anchor="end" font-family="${SANS}" font-size="9.5" fill="${T.label}">${s2}</text>`);
   out.push(`<g class="hm">`);
